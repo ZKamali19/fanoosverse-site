@@ -1,25 +1,15 @@
-"""
-core/rag/retriever_client.py
-
-Gets job ads for a user query. Two interchangeable implementations:
-  - MockRetriever   : fake ads, no network. Used for independent testing.
-  - QdrantRetriever : real vector search. The embedding function is injected,
-                      so this file does not depend on sentence-transformers.
-Select one with get_retriever() via the RAG_RETRIEVER env var (mock | qdrant).
-"""
 import os
 import re
-from typing import Callable, Protocol
+from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
 
 class RetrievalError(Exception):
-    """Raised when the retrieval backend fails."""
+    pass
 
 
 class RetrievedAd(BaseModel):
-    """One job ad coming back from retrieval (internal type, not part of the API contract)."""
     model_config = ConfigDict(extra="forbid")
 
     document_id: str
@@ -35,8 +25,7 @@ class Retriever(Protocol):
     def search(self, query: str, top_k: int) -> list[RetrievedAd]: ...
 
 
-# ---------------------------------------------------------------- mock
-
+# fake ads for testing without any server
 _MOCK_ADS = [
     RetrievedAd(
         document_id="mock_001",
@@ -77,83 +66,28 @@ _MOCK_ADS = [
 ]
 
 
-def _tokens(text: str) -> set[str]:
+def _words(text: str) -> set[str]:
     return set(re.findall(r"\w+", text.lower()))
 
 
 class MockRetriever:
-    """Scores ads by word overlap with the query. Returns only ads with score > 0."""
-
+    # score = share of query words found in the ad
     def search(self, query: str, top_k: int) -> list[RetrievedAd]:
-        q = _tokens(query)
+        q = _words(query)
         if not q:
             return []
-        scored = []
+        found = []
         for ad in _MOCK_ADS:
-            overlap = len(q & _tokens((ad.role_title or "") + " " + ad.text))
-            if overlap:
-                scored.append(ad.model_copy(update={"score": overlap / len(q)}))
-        scored.sort(key=lambda a: a.score, reverse=True)
-        return scored[:top_k]
+            common = q & _words((ad.role_title or "") + " " + ad.text)
+            if common:
+                found.append(ad.model_copy(update={"score": len(common) / len(q)}))
+        found.sort(key=lambda a: a.score, reverse=True)
+        return found[:top_k]
 
-
-# ---------------------------------------------------------------- qdrant
-
-QUERY_PREFIX = "task: search result | query: "  # mandatory for EmbeddingGemma
-
-
-class QdrantRetriever:
-    def __init__(
-        self,
-        url: str,
-        collection: str,
-        embed: Callable[[str], list[float]],
-        api_key: str | None = None,
-        timeout: float = 10.0,
-    ) -> None:
-        from qdrant_client import QdrantClient  # imported here: mock mode needs no Qdrant
-
-        self._client = QdrantClient(url=url, api_key=api_key, timeout=int(timeout))
-        self._collection = collection
-        self._embed = embed
-
-    def search(self, query: str, top_k: int) -> list[RetrievedAd]:
-        try:
-            vector = self._embed(QUERY_PREFIX + query)
-            res = self._client.query_points(
-                collection_name=self._collection,
-                query=vector,
-                limit=top_k,
-                with_payload=True,
-            )
-        except Exception as e:
-            raise RetrievalError(f"{type(e).__name__}: {e}") from e
-
-        ads = []
-        for hit in res.points:
-            p = hit.payload or {}
-            ads.append(
-                RetrievedAd(
-                    document_id=str(p.get("document_id") or hit.id),
-                    role_title=p.get("role_title") or p.get("role_normalized"),
-                    text=p.get("text") or "",
-                    url=p.get("url"),  # the sample record has no link field; stays None for now
-                    score=float(hit.score),
-                    organization=p.get("organization"),
-                    location=p.get("location"),
-                )
-            )
-        return ads
-
-
-# ---------------------------------------------------------------- factory
 
 def get_retriever() -> Retriever:
     mode = os.getenv("RAG_RETRIEVER", "mock").lower()
     if mode == "mock":
         return MockRetriever()
-    if mode == "qdrant":
-        raise NotImplementedError(
-            "Wire QdrantRetriever here once the collection URL and embedding model are confirmed."
-        )
-    raise ValueError(f"Unknown RAG_RETRIEVER value: {mode!r}")
+    # the real retrieval service (core/retrieval) will be connected here later
+    raise NotImplementedError("real retrieval service is not connected yet")

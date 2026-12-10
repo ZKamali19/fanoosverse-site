@@ -1,0 +1,39 @@
+loaded 203 real ads
+
+============================================================
+question: آگهی‌های دورکاری در حوزه هوش مصنوعی کدام‌اند؟
+retrieved: ['job_hst_0009', 'job_mae_0014', 'job_zhr_0023']
+status: success | citations: OK
+tokens: 2083 in / 290 out | 2.5s
+answer: تنها آگهی دورکاری در حوزه هوش مصنوعی، «متخصص ارشد یادگیری ماشین (Machine Learning - دورکاری)» در شرکت «لرن فایلز (Learnfiles)» است [job_mae_0014].
+sources: ['job_mae_0014']
+============================================================
+question: کدام آگهی‌ها پایتون می‌خواهند؟
+retrieved: ['job_hst_0007', 'job_hst_0008', 'job_zhr_0023']
+status: success | citations: OK
+tokens: 1810 in / 285 out | 2.3s
+answer: دو آگهی به‌صراحت تسلط به Python را از مهارت‌های موردنیاز ذکر کرده‌اند: آگهی «متخصص هوش مصنوعی (حوزه امنیت) / AI Security Engineer» در مرکز نوآوری اروندتک، که «تسلط به Python و اکوسیستم ML (Scikit-learn, Pandas, NumPy)» را جزو مهارت‌ها آورده است [job_zhr_0023]؛ و آگهی «Software Engineer & AI Developer» در Nahadin Arman که در مهارت‌های فنی «تسلط به Python» را ذکر کرده است [job_hst_0008]. در آگهی «AI Developer (Vibe Coder)» شرکت Aminh اشاره‌ای به Python نشده است [job_hst_0007].
+sources: ['job_zhr_0023', 'job_hst_0008', 'job_hst_0007']
+============================================================
+question: برای کار با n8n چه مهارت‌هایی لازم است؟
+retrieved: ['job_hst_0001', 'job_mnl_0007', 'job_zhr_0009']
+status: success | citations: OK
+tokens: 2124 in / 667 out | 3.8s
+answer: بر اساس آگهی «متخصص Agentic AI (n8n)» در لیلیانا مدل، مهارت‌های لازم برای کار با n8n عبارت‌اند از: تسلط عملی به n8n (نه فقط در حد آموزش و دمو)، تسلط بر Memory، Skills و RAG، تجربه ساخت workflowهای واقعی، آشنایی با Prompt Engineering، آشنایی با LLMهای مختلف، توانایی کار با API، Webhook و HTTP Responses، و تجربه اتصال ابزارهایی مثل Gmail، Google Sheets، CRM، فرم‌ها و پیام‌رسان‌ها (مثل LINE messenger) [job_hst_0001]. همچنین توانایی تحلیل و توسعه فرآیند کاری و تبدیل آن به سیستم قابل اجرا و مستندسازی، تست، رفع باگ و آموزش به تیم لازم است [job_hst_0001]. در شاخص‌های کلیدی همین آگهی JavaScript - متوسط و Rest API - متوسط و ۵ سال سابقه کار در گروه شغلی مشابه ذکر شده است [job_hst_0001].
+
+در آگهی «کارشناس هوش مصنوعی (AI Specialist)» در رهیاب باریار سانا نیز «آشنایی با Automation Tools مانند n8n، Make یا Zapier» به‌عنوان یک شرط احراز آمده است، در کنار آشنایی با ChatGPT، Claude، Gemini و سایر مدل‌های زبانی و تجربه کار با APIهای هوش مصنوعی [job_zhr_0009].
+sources: ['job_hst_0001', 'job_zhr_0009']
+============================================================
+question: حقوق متخصص Agentic AI چقدر است؟
+retrieved: ['job_hst_0001', 'job_hst_0002', 'job_hst_0003']
+status: success | citations: OK
+tokens: 2044 in / 476 out | 3.1s
+answer: برای «متخصص هوش مصنوعی (Agentic AI)» در فرهیختگان، حقوق 80 - 120 میلیون تومان ذکر شده است [job_hst_0002]. برای «Senior LLM & Agentic AI Engineer» در داتین، حقوق 110 - 140 میلیون تومان ذکر شده است [job_hst_0003]. آگهی «متخصص Agentic AI (n8n)» در لیلیانا مدل مبلغ حقوق را ذکر نکرده است [job_hst_0001].
+sources: ['job_hst_0002', 'job_hst_0003', 'job_hst_0001']
+============================================================
+question: آگهی آشپز پیتزا
+retrieved: ['job_hst_0007', 'job_hst_0008', 'job_hst_0009']
+status: insufficient_info | citations: -
+tokens: 1801 in / 149 out | 3.2s
+answer: در آگهی‌های ارائه‌شده هیچ آگهی مربوط به شغل «آشپز پیتزا» وجود ندارد. آگهی‌های موجود درباره AI Developer (Vibe Coder)، Software Engineer & AI Developer و AI & Digital Project Manager هستند.
+sources: []

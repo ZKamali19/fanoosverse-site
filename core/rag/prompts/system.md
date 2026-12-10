@@ -8,6 +8,8 @@ Rules:
 5. Write the answer in the same language as the user's question (Persian or English).
 6. Keep the answer short and clear. Do not repeat the whole ad text.
 
+7. Copy company names, job titles and numbers exactly as they are written in the ads. Do not correct, translate or reword them.
+
 Return ONE JSON object and nothing else, with exactly these keys:
 {
   "enough_info": true or false,

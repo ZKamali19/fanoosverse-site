@@ -1,3 +1,4 @@
+from typing import Literal
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -18,12 +19,22 @@ class ErrorCode(str, Enum):
     INTERNAL = "internal"
 
 
+class HistoryItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: str
+    
+    
 class RAGRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     query: str
     top_k: int = Field(default=5, ge=1, le=10)
 
+    session_id: str | None = None
+    history: list[HistoryItem] = Field(default_factory=list)
+    
     @field_validator("query")
     @classmethod
     def check_query(cls, v: str) -> str:
@@ -40,7 +51,9 @@ class Source(BaseModel):
     role_title: str | None = None
     url: str | None = None
     score: float | None = None
-
+    organization: str | None = None
+    location: str | None = None
+    snippet: str | None = None
 
 class TokenUsage(BaseModel):
     model_config = ConfigDict(extra="forbid")

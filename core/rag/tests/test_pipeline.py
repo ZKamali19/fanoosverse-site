@@ -97,3 +97,15 @@ def test_reranker_failure_keeps_going(monkeypatch):
 
     res = ask(reranker=bad_reranker)
     assert res.status == RAGStatus.SUCCESS
+    
+def test_request_accepts_session_and_history():
+    req = RAGRequest(query="x", session_id="s1", history=[{"role": "user", "content": "hi"}])
+    assert req.history[0].role == "user"
+
+
+def test_sources_have_company_and_snippet(monkeypatch):
+    text = '{"enough_info": true, "answer": "x [mock_001]", "cited_ids": ["mock_001"]}'
+    monkeypatch.setattr(pipeline, "call_llm", fake_llm(text))
+    res = ask()
+    assert res.sources[0].organization == "Example Tech"
+    assert res.sources[0].snippet.startswith("We are hiring")

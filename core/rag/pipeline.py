@@ -1,6 +1,7 @@
 import json
+import os
 
-from core.rag.context_builder import build_context
+from core.rag.context_builder import build_context, clean_text
 from core.rag.llm_client import LLMError, call_llm
 from core.rag.prompt_loader import build_user_prompt, load_prompt
 from core.rag.retriever_client import RetrievalError, get_retriever
@@ -24,7 +25,11 @@ LLM_ERROR_CODES = {
     "bad_response": ErrorCode.LLM_BAD_RESPONSE,
 }
 
+SNIPPET_CHARS = 240
 
+
+def make_snippet(text):
+    return clean_text(text)[:SNIPPET_CHARS] or None
 def make_error(code, message, usage=None):
     return RAGResponse(
         status=RAGStatus.ERROR,
@@ -65,6 +70,10 @@ def run(request, retriever=None, reranker=None):
         return make_error(ErrorCode.RETRIEVAL_FAILED, str(e))
 
     # 2. optional reranking (if it fails we just keep the original order)
+    if reranker is None and os.getenv("RAG_USE_RERANKER", "false").lower() == "true":
+        from core.rag.reranker_adapter import rerank_ads
+        reranker = rerank_ads
+    
     if reranker and ads:
         try:
             ads = reranker(request.query, ads)
@@ -114,6 +123,9 @@ def run(request, retriever=None, reranker=None):
                 role_title=ad.role_title,
                 url=ad.url,
                 score=ad.score,
+                organization=ad.organization,
+                location=ad.location,
+                snippet=make_snippet(ad.text),
             )
         )
 

@@ -6,10 +6,11 @@ No language model runs on our server; the LLM is always an external API call.
 
 ## How a question flows
 
-1. `retriever_client` finds ads for the question (top_k of them).
-2. An optional reranker can reorder them.
+1. `retriever_client` finds ads (the mock, or `core/retrieval` through `retrieval_adapter`).
+2. An optional reranker (`core/reranking`, through `reranker_adapter`) reorders them.
+   When it is on, a bigger pool (4 x `top_k`, at most 40) is fetched first, and only `top_k` are kept.
 3. `context_builder` cleans and shortens the ads and puts the ad id in front of each one.
-4. `llm_client` sends the system prompt and the context to the LLM, with timeout and retry.
+4. `llm_client` sends the prompts and the context to the LLM, with timeout and retry.
 5. `pipeline` reads the JSON the model returns, checks the cited ids against the ads
    we really sent, and builds the final response.
 
@@ -17,29 +18,34 @@ No language model runs on our server; the LLM is always an external API call.
 
 | File | What it does |
 |---|---|
-| `schemas.py` | Input and output contract (the chat backend uses this) |
-| `pipeline.py` | `answer_question()`, the one function the backend calls |
-| `retriever_client.py` | Retriever interface and a mock retriever for testing |
+| `schemas.py` | Input and output contract |
+| `pipeline.py` | `answer_question()`, the function that does the whole job and never raises |
+| `server.py` | HTTP service (`POST /answer`) used by the chat API in `core/api` |
+| `retriever_client.py` | Retriever interface, mock retriever, `get_retriever()` |
+| `retrieval_adapter.py` | Connects `core/retrieval` (hybrid search, falls back to lexical) |
+| `reranker_adapter.py` | Connects `core/reranking` |
 | `context_builder.py` | Turns ads into the text sent to the LLM |
 | `llm_client.py` | AvalAI call with timeout, retry and error types |
-| `prompt_loader.py` | Reads prompt files from `prompts/` |
-| `prompts/system.md`, `prompts/user_template.md` | Prompts (no prompt text lives in the Python code) |
+| `prompt_loader.py`, `prompts/` | Prompt files (no prompt text lives in the Python code), see `prompts/README.md` |
 | `run_samples.py`, `run_real_ads.py` | Sample runs that write the reports |
-| `reports/` | Output of the sample runs |
-| `tests/` | Automated tests (no real LLM calls) |
+| `reports/` | Sample run, real-ads run, resource and cost report |
+| `tests/` | Automated tests (no network, no API key) |
 
 ## Setup
 
 ```
 pip install -r core/rag/requirements.txt
+pip install -r core/retrieval/requirements.txt     # only when RAG_RETRIEVER=retrieval
 cp core/rag/.env.example core/rag/.env
 ```
 
-Then put the AvalAI key in `core/rag/.env`. Never commit `.env`.
+Put the AvalAI key in `core/rag/.env`. Never commit `.env`.
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `RAG_RETRIEVER` | `mock` is the only mode wired for now | `mock` |
+| `RAG_RETRIEVER` | `mock` (fake ads) or `retrieval` (core/retrieval) | `mock` |
+| `RAG_RETRIEVAL_MODE` | `hybrid`, `semantic` or `lexical`; if it fails the adapter retries with `lexical` | `hybrid` |
+| `RAG_USE_RERANKER` | `true` to reorder ads with core/reranking (it has its own settings) | `false` |
 | `RAG_LLM_API_KEY` | AvalAI key | none (required) |
 | `RAG_LLM_BASE_URL` | API address | `https://api.avalai.ir/v1` |
 | `RAG_LLM_MODEL` | One model name | `gpt-4o-mini` |
@@ -48,7 +54,41 @@ Then put the AvalAI key in `core/rag/.env`. Never commit `.env`.
 | `RAG_LLM_MAX_TOKENS` | Max tokens in the answer | `800` |
 | `RAG_PRICE_INPUT_PER_M`, `RAG_PRICE_OUTPUT_PER_M`, `RAG_PRICE_UNIT` | Only used for the cost line in the report | empty |
 
-## Contract with the chat backend
+With `RAG_RETRIEVER=retrieval` the Qdrant and embedding settings of `core/retrieval` apply
+(`QDRANT_URL`, `QDRANT_COLLECTION`, `EMBEDDING_API_KEY`).
+
+## Run as a service and connect the chat API
+
+```
+RAG_RETRIEVER=retrieval uvicorn core.rag.server:app --host 127.0.0.1 --port 9000
+API_RAG_MODE=http API_RAG_BASE_URL=http://127.0.0.1:9000 uvicorn core.api.asgi:app --port 8000
+```
+
+`GET /health` answers `{"status": "ok"}`. Use the same model and Qdrant collection as the documents were embedded with.
+
+## Contract
+
+### HTTP (what `core/api/rag_client.py` calls)
+
+`POST /answer` with `{"query", "session_id", "history", "top_k"}`. `session_id` and `history`
+are accepted but not used yet (no conversation memory). Extra fields are ignored.
+
+```json
+{"answer": "text with [job_id] citations", "status": "success",
+ "sources": [{"id": "job_123", "title": "...", "organization": "...", "location": "...",
+              "snippet": "first 240 characters", "score": 0.91, "url": null}]}
+```
+
+| Situation | HTTP | Body |
+|---|---|---|
+| Answer found | 200 | answer and sources, `status` is `success` |
+| Ads do not contain the answer, or nothing was retrieved | 200 | `status` is `insufficient_info`, `sources` is empty |
+| Empty query | 422 | `{"error": {"code": "invalid_request", ...}}` |
+| LLM timeout | 504 | `{"error": {"code": "llm_timeout", ...}}` |
+| Retrieval failed, LLM unavailable, bad LLM answer, context too large | 502 | error code in the body |
+| Unexpected error | 500 | `internal` |
+
+### Python
 
 ```python
 from core.rag.pipeline import answer_question
@@ -57,33 +97,9 @@ from core.rag.schemas import RAGRequest
 response = answer_question(RAGRequest(query="...", top_k=5))
 ```
 
-`answer_question` never raises. Every failure comes back as a response with `status="error"`.
-
-Request: `query` (text, not empty) and `top_k` (1 to 10, default 5).
-
-Response example:
-
-```json
-{
-  "status": "success",
-  "answer": "The role needs FastAPI and Docker [mock_001].",
-  "sources": [
-    {"document_id": "mock_001", "role_title": "Python Backend Developer",
-     "url": "https://example.com/jobs/mock_001", "score": 1.0}
-  ],
-  "usage": {"input_tokens": 382, "output_tokens": 72},
-  "error": null
-}
-```
-
-| `status` | Meaning |
-|---|---|
-| `success` | Answer is based on the ads, `sources` is not empty |
-| `insufficient_info` | The ads do not contain the answer (or nothing was retrieved). `sources` is empty |
-| `error` | Something failed, see `error.code` and `error.message` |
-
-Error codes: `retrieval_failed`, `llm_timeout`, `llm_unavailable`, `llm_bad_response`,
-`context_too_large`, `internal`.
+`answer_question` never raises. Failures come back as `status="error"` with `error.code`
+(`retrieval_failed`, `llm_timeout`, `llm_unavailable`, `llm_bad_response`, `context_too_large`, `internal`).
+`RAGResponse` also has `usage` (input and output tokens).
 
 ## How the answer is kept grounded
 
@@ -94,22 +110,25 @@ Error codes: `retrieval_failed`, `llm_timeout`, `llm_unavailable`, `llm_bad_resp
   citation is left, the response is an error. Links come from our own data, never from the model.
 - If nothing is retrieved, the LLM is not called at all, so no tokens are spent.
 
-## What other modules must provide
+## What was tested
 
-- **Retrieval** (`core/retrieval`): an object with
-  `search(query: str, top_k: int) -> list[RetrievedAd]`. Fields of `RetrievedAd`:
-  `document_id`, `text`, `role_title`, `organization`, `location`, `url`, `score`.
-  Raise `RetrievalError` on failure. Replace the real branch in `get_retriever()`.
-- **Reranking** (`core/reranking`): a function `rerank(query, ads) -> ads` that keeps the
-  ad fields and returns them in the new order. Pass it as the `reranker` argument of
-  `answer_question`. If it fails, the pipeline keeps the original order.
+- 46 automated tests (`python -m pytest core/rag/tests -q`), with a fake LLM and fake services:
+  pipeline paths, citation checks, retry and error handling of the LLM client, context builder,
+  prompts, both adapters, the HTTP service.
+- Sample runs with the real LLM: `reports/sample_run.md` (mock ads) and `reports/real_ads_run.txt`
+  (203 real Persian ads, simple word-overlap search). All citations were checked against the retrieved ads.
+- End to end with real services: `core/retrieval` on a local Qdrant with the 3 sample ads from
+  `core/embedding/examples`, real LLM call, answer with correct sources.
+- End to end through the chat API (`core/api` with `API_RAG_MODE=http`) to this service, with the mock retriever.
 
 ## Known gaps
 
-- Real retrieval and reranking are not connected yet. All tests use the mock or a simple
-  word-overlap search over `main-processed-v3.jsonl`.
-- Ads in the sample data have no link field, so `url` is `None` for them. We need to know
-  where the real link is stored.
+- No `EMBEDDING_API_KEY` was available, so `hybrid` and `semantic` search against the real embedding API
+  were not tested; the adapter's fallback to `lexical` is covered by tests.
+- Reranking was tested only with a fake reranker. `core/reranking` is off by default and was not run against its live API.
+- The ads have no link field, so `url` is `null`. Also `normalize_source` in `core/api/rag_client.py` drops `url`,
+  so a link would not reach the chat page even if it existed.
+- `session_id` and `history` are accepted but not used.
 - Context limits are in characters, not tokens (Persian text uses many tokens per word).
 
 ## Tests and reports
@@ -120,12 +139,11 @@ python -m core.rag.run_samples
 python -m core.rag.run_real_ads
 ```
 
-The first one needs no API key. The other two make real API calls (a few thousand tokens
-in total). See `reports/sample_run.md` and `reports/real_ads_run.txt`.
+The first one needs no API key. The other two make real API calls (a few thousand tokens in total).
 
 ## Cost
 
 Measured with `deepseek-v4.1-flash`: the 7 API calls in `run_samples` used about
 3000 input and 800 output tokens, roughly 0.0009 USD using reference prices of
 0.15 / 0.60 USD per million tokens. These prices come from public listings, not from
-the AvalAI panel, so check the real price before relying on the number.
+the AvalAI panel, so check the real price before relying on the number. See `reports/RESOURCE_REPORT.md`.

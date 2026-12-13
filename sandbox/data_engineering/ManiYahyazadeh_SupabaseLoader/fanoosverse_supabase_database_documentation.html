@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مستند دیتابیس Fanoosverse - Supabase</title>
+<style>
+  :root { --ink:#17212b; --muted:#586575; --line:#dce3e8; --soft:#f4f7f8; --accent:#087f72; --warn:#fff5df; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f7f9fa; color:var(--ink); font-family:Tahoma,Arial,sans-serif; line-height:1.9; }
+  main { max-width:1100px; margin:32px auto; padding:0 18px 48px; }
+  header { background:#fff; border:1px solid var(--line); border-radius:16px; padding:28px; }
+  h1 { margin:0 0 8px; font-size:27px; }
+  h2 { margin:34px 0 12px; font-size:21px; border-bottom:2px solid var(--line); padding-bottom:7px; }
+  h3 { margin:22px 0 8px; font-size:17px; }
+  p { margin:8px 0; }
+  .sub { color:var(--muted); }
+  .note { background:var(--warn); border:1px solid #f0d99f; border-radius:10px; padding:12px 15px; margin:16px 0; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin:12px 0; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin-top:16px; }
+  .stat { background:var(--soft); border-radius:10px; padding:12px; }
+  .stat b { display:block; font-size:18px; }
+  table { width:100%; border-collapse:collapse; background:#fff; margin:10px 0 20px; font-size:13px; }
+  th,td { border:1px solid var(--line); padding:8px 10px; text-align:right; vertical-align:top; }
+  th { background:#edf2f4; }
+  code, .ltr { direction:ltr; unicode-bidi:embed; font-family:Consolas,monospace; }
+  code { background:#eef2f4; padding:2px 5px; border-radius:4px; }
+  ul,ol { padding-right:22px; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:20px; background:#e4f4f0; color:#075d53; font-size:12px; }
+  footer { margin-top:32px; color:var(--muted); font-size:12px; }
+  @media print { body{background:white} main{margin:0;max-width:none} header,.card{break-inside:avoid} table{break-inside:auto} tr{break-inside:avoid} }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="tag">مستند فنی ساده برای اعضای تیم</div>
+  <h1>ساختار دیتابیس Fanoosverse در Supabase</h1>
+  <p class="sub">شرح جدول‌ها، ستون‌ها، ارتباط‌ها، محدودیت‌ها و تصمیم‌های گرفته‌شده</p>
+  <p><b>وضعیت مستند:</b> بر اساس خروجی‌هایی که تا این مرحله از Supabase SQL Editor ارسال شده‌اند. این سند وضعیت لحظه‌ای دیتابیس را به‌صورت زنده نمی‌خواند.</p>
+  <div class="grid">
+    <div class="stat"><b>۴ جدول اصلی</b><span>companies، job_ads، skills، job_skills</span></div>
+    <div class="stat"><b>رابطه‌ای</b><span>شرکت، آگهی، مهارت و ارتباط آگهی‌ـ‌مهارت</span></div>
+    <div class="stat"><b>RLS فعال</b><span>برای هر چهار جدول، طبق خروجی بررسی</span></div>
+    <div class="stat"><b>دسترسی برنامه</b><span>نیازمند API و سیاست‌های دسترسی مناسب</span></div>
+  </div>
+</header>
+
+<h2>۱. تصویر کلی دیتابیس</h2>
+<div class="card">
+  <p>دیتابیس برای نگهداری آگهی‌های شغلی نرمال‌شده و اطلاعات مرتبط با آن‌ها ساخته شده است.</p>
+  <ul>
+    <li><b>companies:</b> اطلاعات شرکت‌ها؛ هر شرکت یک شناسه داخلی دارد.</li>
+    <li><b>job_ads:</b> اطلاعات اصلی هر آگهی شغلی.</li>
+    <li><b>skills:</b> فهرست مهارت‌های شناخته‌شده؛ نام استاندارد هر مهارت در این جدول یکتا است.</li>
+    <li><b>job_skills:</b> جدول واسط برای اتصال آگهی‌ها به مهارت‌ها و مشخص‌کردن نوع ارتباط.</li>
+  </ul>
+  <p>یک مهارت می‌تواند در چند آگهی استفاده شود و یک آگهی هم می‌تواند چند مهارت از دسته‌های مختلف داشته باشد.</p>
+</div>
+
+<h2>۲. جدول companies</h2>
+<p>اطلاعات پایه شرکت‌ها در این جدول نگهداری می‌شود. در جدول آگهی، به‌جای تکرار اطلاعات شرکت، از <code>company_id</code> استفاده می‌شود.</p>
+<table>
+<thead><tr><th>ستون</th><th>نوع داده</th><th>اجباری؟</th><th>توضیح</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>bigint</td><td>بله</td><td>شناسه اصلی شرکت؛ مقدار خودکار</td></tr>
+<tr><td><code>canonical_name</code></td><td>text</td><td>بله</td><td>نام استاندارد شرکت؛ یکتا</td></tr>
+</tbody>
+</table>
+<p class="sub">نکته: در طراحی اولیه فیلدهای اندازه شرکت و صنعت هم در جدول companies مطرح شده بودند؛ اما در خروجی ساختار نهایی ارسالی، این اطلاعات داخل خود job_ads قرار دارند و در companies دیده نمی‌شوند.</p>
+
+<h2>۳. جدول job_ads</h2>
+<p>جدول اصلی آگهی‌هاست. هر ردیف نماینده یک آگهی شغلی است.</p>
+<table>
+<thead><tr><th>ستون</th><th>نوع داده</th><th>اجباری؟</th><th>توضیح ساده</th></tr></thead>
+<tbody>
+<tr><td><code>document_id</code></td><td>varchar</td><td>بله</td><td>شناسه یکتای آگهی و کلید اصلی</td></tr>
+<tr><td><code>collector</code></td><td>varchar</td><td>بله</td><td>جمع‌آوری‌کننده یا منبع فرایند جمع‌آوری</td></tr>
+<tr><td><code>source_type</code></td><td>varchar</td><td>بله</td><td>نوع منبع آگهی</td></tr>
+<tr><td><code>organization</code></td><td>text</td><td>خیر</td><td>نام سازمان/شرکت همان‌طور که در آگهی آمده</td></tr>
+<tr><td><code>company_id</code></td><td>bigint</td><td>خیر</td><td>ارجاع به شرکت در جدول companies</td></tr>
+<tr><td><code>role_title</code></td><td>text</td><td>بله</td><td>عنوان شغلی اصلی</td></tr>
+<tr><td><code>role_normalized</code></td><td>text</td><td>بله</td><td>عنوان شغلی استانداردشده</td></tr>
+<tr><td><code>domain</code></td><td>text</td><td>بله</td><td>حوزه کاری</td></tr>
+<tr><td><code>seniority</code></td><td>text[]</td><td>بله</td><td>سطح ارشدیت؛ آرایه متنی</td></tr>
+<tr><td><code>employment_type</code></td><td>text[]</td><td>خیر</td><td>نوع همکاری؛ آرایه متنی</td></tr>
+<tr><td><code>work_mode</code></td><td>text[]</td><td>بله</td><td>شیوه کار، مثل حضوری یا دورکاری</td></tr>
+<tr><td><code>location</code></td><td>text</td><td>خیر</td><td>موقعیت مکانی</td></tr>
+<tr><td><code>experience_years_min</code></td><td>integer</td><td>خیر</td><td>حداقل سابقه موردنیاز</td></tr>
+<tr><td><code>language</code></td><td>text[]</td><td>بله</td><td>زبان‌های موردنیاز</td></tr>
+<tr><td><code>salary_min</code></td><td>bigint</td><td>خیر</td><td>حداقل حقوق</td></tr>
+<tr><td><code>salary_max</code></td><td>bigint</td><td>خیر</td><td>حداکثر حقوق</td></tr>
+<tr><td><code>salary_currency</code></td><td>varchar</td><td>خیر</td><td>واحد پول</td></tr>
+<tr><td><code>benefits</code></td><td>text[]</td><td>بله</td><td>مزایا</td></tr>
+<tr><td><code>education</code></td><td>text[]</td><td>بله</td><td>شرایط تحصیلی کلی</td></tr>
+<tr><td><code>education_degree</code></td><td>text[]</td><td>بله</td><td>مقاطع تحصیلی</td></tr>
+<tr><td><code>education_field</code></td><td>text[]</td><td>بله</td><td>رشته‌های تحصیلی</td></tr>
+<tr><td><code>military_service_requirement</code></td><td>text[]</td><td>بله</td><td>شرایط نظام‌وظیفه</td></tr>
+<tr><td><code>gender_requirement</code></td><td>text[]</td><td>بله</td><td>شرط جنسیت، در صورت وجود</td></tr>
+<tr><td><code>age_min</code></td><td>integer</td><td>خیر</td><td>حداقل سن</td></tr>
+<tr><td><code>age_max</code></td><td>integer</td><td>خیر</td><td>حداکثر سن</td></tr>
+<tr><td><code>company_size_min</code></td><td>integer</td><td>خیر</td><td>حداقل اندازه شرکت</td></tr>
+<tr><td><code>company_size_max</code></td><td>integer</td><td>خیر</td><td>حداکثر اندازه شرکت</td></tr>
+<tr><td><code>industry</code></td><td>text</td><td>خیر</td><td>صنعت یا حوزه فعالیت شرکت</td></tr>
+<tr><td><code>compensation_type</code></td><td>text</td><td>خیر</td><td>نوع جبران خدمات</td></tr>
+<tr><td><code>internship_duration_months</code></td><td>integer</td><td>خیر</td><td>مدت کارآموزی به ماه</td></tr>
+<tr><td><code>source_date</code></td><td>date</td><td>خیر</td><td>تاریخ درج/انتشار در منبع، اگر موجود باشد</td></tr>
+<tr><td><code>collected_at</code></td><td>date</td><td>بله</td><td>تاریخ جمع‌آوری</td></tr>
+<tr><td><code>text</code></td><td>text</td><td>بله</td><td>متن کامل آگهی</td></tr>
+<tr><td><code>content_hash</code></td><td>varchar</td><td>بله</td><td>هش محتوا برای شناسایی محتوای تکراری؛ یکتا</td></tr>
+<tr><td><code>evidence_notes</code></td><td>text[]</td><td>بله</td><td>یادداشت‌ها/شواهد استخراج‌شده</td></tr>
+<tr><td><code>candidate_new_skill</code></td><td>text[]</td><td>بله</td><td>مهارت‌های جدید پیشنهادی برای بررسی</td></tr>
+<tr><td><code>version</code></td><td>varchar</td><td>بله</td><td>نسخه داده یا مدل پردازش</td></tr>
+<tr><td><code>source_url</code></td><td>text</td><td>خیر</td><td>لینک منبع آگهی</td></tr>
+<tr><td><code>is_expired</code></td><td>boolean</td><td>بله</td><td>آیا آگهی منقضی شده است؟</td></tr>
+<tr><td><code>updated_at</code></td><td>timestamptz</td><td>بله</td><td>زمان آخرین به‌روزرسانی</td></tr>
+</tbody>
+</table>
+
+<h2>۴. جدول skills</h2>
+<p>این جدول فهرست مرکزی مهارت‌ها را نگه می‌دارد. نام استاندارد هر مهارت در این جدول فقط یک بار ثبت می‌شود.</p>
+<table>
+<thead><tr><th>ستون</th><th>نوع داده</th><th>اجباری؟</th><th>توضیح</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>bigint</td><td>بله</td><td>شناسه اصلی و خودکار</td></tr>
+<tr><td><code>canonical_name</code></td><td>text</td><td>بله</td><td>نام استاندارد مهارت؛ یکتا در جدول skills</td></tr>
+</tbody>
+</table>
+<div class="note"><b>نکته مهم درباره یکتایی مهارت:</b> یکتایی فقط در جدول مرکزی skills اعمال می‌شود. یک مهارت می‌تواند برای یک آگهی هم‌زمان در چند دسته، مثلاً preferred و ai_skill، ظاهر شود؛ چون نوع ارتباط در جدول job_skills ذخیره می‌شود.</div>
+
+<h2>۵. جدول job_skills</h2>
+<p>این جدول مشخص می‌کند هر مهارت به کدام آگهی مربوط است و در چه دسته‌ای قرار می‌گیرد.</p>
+<table>
+<thead><tr><th>ستون</th><th>نوع داده</th><th>اجباری؟</th><th>توضیح</th></tr></thead>
+<tbody>
+<tr><td><code>job_id</code></td><td>varchar</td><td>بله</td><td>شناسه آگهی؛ ارجاع به job_ads.document_id</td></tr>
+<tr><td><code>skill_id</code></td><td>bigint</td><td>بله</td><td>شناسه مهارت؛ ارجاع به skills.id</td></tr>
+<tr><td><code>relation_type</code></td><td>varchar</td><td>بله</td><td>نوع مهارت در آگهی</td></tr>
+</tbody>
+</table>
+<p>مقادیر مجاز <code>relation_type</code> طبق محدودیت دیتابیس:</p>
+<ul>
+<li><code>required</code> — مهارت ضروری</li>
+<li><code>preferred</code> — مهارت ترجیحی</li>
+<li><code>ai_skill</code> — مهارت مرتبط با هوش مصنوعی</li>
+<li><code>tool</code> — ابزار</li>
+<li><code>soft_skill</code> — مهارت نرم</li>
+</ul>
+
+<h2>۶. ارتباط بین جدول‌ها</h2>
+<div class="card">
+  <ul>
+    <li><code>job_ads.company_id → companies.id</code>: هر آگهی می‌تواند به یک شرکت متصل باشد. چون company_id اختیاری است، آگهی بدون شرکت ثبت‌شده هم مجاز است.</li>
+    <li><code>job_skills.job_id → job_ads.document_id</code>: هر ارتباط مهارت باید به یک آگهی موجود اشاره کند.</li>
+    <li><code>job_skills.skill_id → skills.id</code>: هر ارتباط باید به یک مهارت موجود اشاره کند.</li>
+  </ul>
+  <p>کلید اصلی job_skills ترکیب سه ستون <code>(job_id, skill_id, relation_type)</code> است. بنابراین یک مهارت می‌تواند با چند نوع ارتباط برای یک آگهی ثبت شود، اما یک ترکیب کاملاً یکسان دوباره ثبت نمی‌شود.</p>
+</div>
+
+<h2>۷. محدودیت‌ها و قوانین دیتابیس</h2>
+<table>
+<thead><tr><th>جدول</th><th>قانون</th><th>هدف</th></tr></thead>
+<tbody>
+<tr><td>companies</td><td><code>PRIMARY KEY (id)</code></td><td>شناسه هر شرکت یکتا باشد.</td></tr>
+<tr><td>companies</td><td><code>UNIQUE (canonical_name)</code></td><td>نام استاندارد شرکت تکراری نباشد.</td></tr>
+<tr><td>job_ads</td><td><code>PRIMARY KEY (document_id)</code></td><td>شناسه هر آگهی یکتا باشد.</td></tr>
+<tr><td>job_ads</td><td><code>UNIQUE (content_hash)</code></td><td>محتوای دارای هش یکسان دوباره ثبت نشود.</td></tr>
+<tr><td>job_ads</td><td><code>FOREIGN KEY (company_id)</code></td><td>شرکت ارجاع‌شده باید وجود داشته باشد.</td></tr>
+<tr><td>job_ads</td><td><code>age_min &lt;= age_max</code> در صورت پر بودن هر دو</td><td>بازه سنی نامعتبر ثبت نشود.</td></tr>
+<tr><td>job_ads</td><td><code>salary_min &lt;= salary_max</code> در صورت پر بودن هر دو</td><td>بازه حقوق نامعتبر ثبت نشود.</td></tr>
+<tr><td>skills</td><td><code>PRIMARY KEY (id)</code></td><td>شناسه هر مهارت یکتا باشد.</td></tr>
+<tr><td>skills</td><td><code>UNIQUE (canonical_name)</code></td><td>مهارت استاندارد تکراری نباشد.</td></tr>
+<tr><td>job_skills</td><td><code>PRIMARY KEY (job_id, skill_id, relation_type)</code></td><td>ارتباط کاملاً تکراری ثبت نشود.</td></tr>
+<tr><td>job_skills</td><td><code>CHECK relation_type</code></td><td>فقط پنج نوع ارتباط مجاز پذیرفته شود.</td></tr>
+</tbody>
+</table>
+<p>برای حذف آگهی، ارتباط‌های آن در job_skills به‌صورت خودکار حذف می‌شوند. همچنین با حذف یک مهارت از skills، ارتباط‌های مربوط به آن نیز حذف می‌شوند؛ این رفتار در Foreign Keyها با <code>ON DELETE CASCADE</code> تعریف شده است.</p>
+
+<h2>۸. ایندکس‌ها (Index)</h2>
+<p>ایندکس‌ها کمک می‌کنند دیتابیس بعضی جست‌وجوها و اتصال جدول‌ها را سریع‌تر انجام دهد.</p>
+<table>
+<thead><tr><th>نام ایندکس</th><th>جدول و ستون</th><th>نوع</th></tr></thead>
+<tbody>
+<tr><td><code>companies_pkey</code></td><td>companies(id)</td><td>Unique</td></tr>
+<tr><td><code>companies_canonical_name_key</code></td><td>companies(canonical_name)</td><td>Unique</td></tr>
+<tr><td><code>job_ads_pkey</code></td><td>job_ads(document_id)</td><td>Unique</td></tr>
+<tr><td><code>job_ads_content_hash_key</code></td><td>job_ads(content_hash)</td><td>Unique</td></tr>
+<tr><td><code>idx_jobs_company_id</code></td><td>job_ads(company_id)</td><td>معمولی</td></tr>
+<tr><td><code>skills_pkey</code></td><td>skills(id)</td><td>Unique</td></tr>
+<tr><td><code>skills_canonical_name_key</code></td><td>skills(canonical_name)</td><td>Unique</td></tr>
+<tr><td><code>job_skills_pkey</code></td><td>job_skills(job_id, skill_id, relation_type)</td><td>Unique</td></tr>
+<tr><td><code>idx_job_skills_skill_id</code></td><td>job_skills(skill_id)</td><td>معمولی</td></tr>
+</tbody>
+</table>
+
+<h2>۹. امنیت و دسترسی (RLS)</h2>
+<div class="card">
+  <p>طبق خروجی بررسی Supabase، گزینه Row Level Security برای هر چهار جدول فعال بوده است:</p>
+  <ul>
+    <li>companies — فعال</li><li>job_ads — فعال</li><li>skills — فعال</li><li>job_skills — فعال</li>
+  </ul>
+  <div class="note">فعال بودن RLS به‌تنهایی به معنی تعریف‌شدن دسترسی نیست. باید Policyها هم بررسی شوند. خروجی‌ای که قبلاً فرستاده شد برای Policyها «هیچ ردیفی» برگردانده بود؛ بنابراین در زمان آن بررسی، Policy قابل‌مشاهده‌ای از آن Query گزارش نشده بود. وضعیت فعلی را باید دوباره از Supabase بررسی کنیم.</div>
+  <p>برای اتصال برنامه پایتون می‌توان از Supabase REST API استفاده کرد. کلید محرمانه سمت سرور باید فقط در متغیر محیطی نگهداری شود و نباید در کد Frontend یا Git قرار بگیرد. سطح دسترسی کلید و Policyها باید با نوع استفاده برنامه هماهنگ شود.</p>
+</div>
+
+<h2>۱۰. تصمیم‌های طراحی که تا اینجا گرفته‌ایم</h2>
+<ul>
+  <li>جدول اصلی آگهی‌ها <code>job_ads</code> باشد.</li>
+  <li>شرکت‌ها در جدول مستقل <code>companies</code> نگهداری شوند.</li>
+  <li>مهارت‌ها در دو جدول مستقل <code>skills</code> و <code>job_skills</code> نگهداری شوند.</li>
+  <li>یک مهارت می‌تواند در چند دسته مهارتی برای یک آگهی حضور داشته باشد؛ نوع دسته در relation_type مشخص می‌شود.</li>
+  <li>داده‌های ردشده (Dropped) در فایل JSONL نگهداری شوند و جدول جداگانه‌ای برای آن‌ها نسازیم.</li>
+  <li>داده خام اسکرپر در JSONL نگهداری می‌شود و متن کامل آگهی نیز در ستون <code>text</code> ذخیره می‌شود؛ در طراحی فعلی ستون جداگانه raw_json نداریم.</li>
+  <li>برای فیلدهای آرایه‌ای، آرایه خالی می‌تواند به‌عنوان مقدار خالی ذخیره شود؛ مصرف‌کننده داده باید آرایه خالی را به معنی «مقداری ثبت نشده» در نظر بگیرد.</li>
+  <li>ورود دیتاست نرمال‌شده از طریق Python و Supabase API انجام شود؛ ابتدا داده‌ها نگاشت و سپس در جدول‌های مرتبط ثبت شوند.</li>
+</ul>
+
+<h2>۱۱. وضعیت داده‌ها و کارهای باقی‌مانده</h2>
+<table>
+<thead><tr><th>موضوع</th><th>وضعیت بر اساس اطلاعات موجود</th></tr></thead>
+<tbody>
+<tr><td>ساختار چهار جدول</td><td>خروجی ستون‌ها و قیود از Supabase دریافت شده است.</td></tr>
+<tr><td>کلیدهای اصلی و خارجی</td><td>در خروجی Constraints تأیید شده‌اند.</td></tr>
+<tr><td>ایندکس‌ها</td><td>خروجی Indexها دریافت شده است.</td></tr>
+<tr><td>فعال بودن RLS</td><td>برای هر چهار جدول فعال گزارش شده است.</td></tr>
+<tr><td>Policyهای دسترسی</td><td>نیازمند بررسی مجدد و تعریف/تأیید است.</td></tr>
+<tr><td>ورود دیتاست نرمال‌شده</td><td>اسکریپت انتقال باید ساخته و اجرا شود.</td></tr>
+<tr><td>تعداد ردیف‌های فعلی جدول‌ها</td><td>در این مستند مقدار قطعی درج نشده؛ باید از دیتابیس زنده پرسیده شود.</td></tr>
+<tr><td>اتصال پایپ‌لاین اصلی به ساختار جدید</td><td>هنوز باید پیاده‌سازی و آزمایش شود.</td></tr>
+</tbody>
+</table>
+
+<h2>۱۲. چند واژه ساده</h2>
+<table>
+<thead><tr><th>واژه</th><th>معنی</th></tr></thead>
+<tbody>
+<tr><td>Primary Key</td><td>شناسه‌ای که هر ردیف را از بقیه جدا می‌کند.</td></tr>
+<tr><td>Foreign Key</td><td>ستونی که یک ردیف را به ردیفی در جدول دیگر وصل می‌کند.</td></tr>
+<tr><td>Unique</td><td>اجازه نمی‌دهد مقدار یا ترکیب مشخصی تکراری باشد.</td></tr>
+<tr><td>Index</td><td>ساختاری برای سریع‌تر شدن جست‌وجو.</td></tr>
+<tr><td>Array / text[]</td><td>چند مقدار متنی در یک ستون.</td></tr>
+<tr><td>RLS</td><td>قانونی برای کنترل اینکه چه کسی اجازه دیدن یا تغییر کدام ردیف‌ها را دارد.</td></tr>
+<tr><td>API</td><td>راهی که برنامه پایتون از طریق آن با Supabase صحبت می‌کند.</td></tr>
+<tr><td>Migration</td><td>مراحل ثبت‌شده تغییر ساختار دیتابیس.</td></tr>
+</tbody>
+</table>
+
+<footer>
+  این سند از خروجی‌های ساختار دیتابیس که در گفتگو ارائه شده تهیه شده است. برای تصمیم‌های اجرایی، به‌ویژه امنیت، Policyها و تعداد ردیف‌ها، وضعیت زنده Supabase باید دوباره بررسی شود.
+</footer>
+</main>
+</body>
+</html>

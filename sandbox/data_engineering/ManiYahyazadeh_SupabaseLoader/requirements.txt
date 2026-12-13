@@ -1,0 +1,17 @@
+# Fanoosverse V3 loader dependencies.
+# Python >= 3.10 (uses PEP 604 union types).
+
+# PostgreSQL driver — psycopg 3 with the binary adapter so no local libpq
+# build is required. If you compile psycopg against a system libpq, use
+# `psycopg>=3.1` instead of `psycopg[binary]>=3.1`.
+psycopg[binary]>=3.1,<4
+
+# Read DATABASE_URL from pass.env.
+python-dotenv>=1.0,<2
+
+# Mirrors the canonical JobAd schema in
+# sandbox/data_engineering/ManiYahyazadeh_DataExtractionPipeline/schema.py
+pydantic>=2.5,<3
+
+# Test runner (dev only).
+pytest>=7.4,<9

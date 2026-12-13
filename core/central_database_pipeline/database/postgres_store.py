@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -158,13 +159,53 @@ class FanoosDataStore:
         if self.pg_dsn:
             if pg_driver is None:
                 raise RuntimeError("POSTGRES_DSN is set, but `psycopg` / `psycopg2-binary` is not installed.")
-            self._conn = pg_driver.connect(self.pg_dsn)
+            self._conn = self._connect_with_retry()
             with self._conn.cursor() as cur:
                 cur.execute(CREATE_TABLES_SQL)
             self._conn.commit()
             logger.info("Connected to PostgreSQL (`job_ads` & `dropped_ads` ready).")
         else:
             logger.warning("POSTGRES_DSN not set in .env; saving records to JSONL artifacts in %s.", self.data_dir)
+
+    def _connect_with_retry(self, attempts: int = 4) -> Any:
+        """Retries the initial handshake; Supabase's session pooler occasionally drops it."""
+        last_exc: Exception | None = None
+        for attempt in range(1, attempts + 1):
+            try:
+                return pg_driver.connect(self.pg_dsn, connect_timeout=20)
+            except Exception as exc:
+                last_exc = exc
+                if attempt == attempts:
+                    break
+                logger.warning(
+                    "PostgreSQL connection attempt %d/%d failed (%s); retrying...",
+                    attempt,
+                    attempts,
+                    exc,
+                )
+                time.sleep(2 * attempt)
+        raise last_exc
+
+    def _write_with_reconnect(self, sql: str, params: Any) -> None:
+        """Executes one write; reconnects and retries once if the pooled connection died."""
+        try:
+            with self._conn.cursor() as cur:
+                cur.execute(sql, params)
+            self._conn.commit()
+        except (pg_driver.OperationalError, pg_driver.InterfaceError):
+            logger.warning("PostgreSQL write failed; reconnecting and retrying once...")
+            try:
+                self._conn.rollback()
+            except Exception:
+                pass
+            try:
+                self._conn.close()
+            except Exception:
+                pass
+            self._conn = self._connect_with_retry()
+            with self._conn.cursor() as cur:
+                cur.execute(sql, params)
+            self._conn.commit()
 
     def save_stage1_processed(self, job_ad: JobAd) -> None:
         _append_jsonl(self.processed_jsonl, job_ad.model_dump(mode="json"))
@@ -250,9 +291,7 @@ class FanoosDataStore:
             "raw_json": _j(payload),
         }
 
-        with self._conn.cursor() as cur:
-            cur.execute(sql, params)
-        self._conn.commit()
+        self._write_with_reconnect(sql, params)
         logger.info("Saved canonical JobAd '%s' to PostgreSQL.", job_ad.document_id)
 
     def save_dropped_ad(
@@ -295,21 +334,19 @@ class FanoosDataStore:
             last_candidate_json = EXCLUDED.last_candidate_json,
             dropped_at = NOW();
         """
-        with self._conn.cursor() as cur:
-            cur.execute(
-                sql,
-                (
-                    document_id,
-                    collector,
-                    source_url,
-                    stage_failed,
-                    rounds_attempted,
-                    reason_str,
-                    raw_text,
-                    json.dumps(last_candidate, ensure_ascii=False) if last_candidate else None,
-                ),
-            )
-        self._conn.commit()
+        self._write_with_reconnect(
+            sql,
+            (
+                document_id,
+                collector,
+                source_url,
+                stage_failed,
+                rounds_attempted,
+                reason_str,
+                raw_text,
+                json.dumps(last_candidate, ensure_ascii=False) if last_candidate else None,
+            ),
+        )
 
     def close(self) -> None:
         if self._conn is not None:

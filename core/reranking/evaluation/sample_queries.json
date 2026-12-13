@@ -1,0 +1,45 @@
+{
+  "_note": "Provisional evaluation queries written for the real dataset (203 ads, mostly AI/ML and data roles). 'criteria' marks an ad as relevant when EVERY listed field contains at least one of the listed substrings (case-insensitive; list values are joined). Review the criteria, or replace them with an explicit 'relevant_ids' list for manual labels.",
+  "queries": [
+    {
+      "query": "مهندس یادگیری ماشین با تجربه PyTorch",
+      "criteria": {"role_normalized": ["machine learning"], "skills_required": ["pytorch"]}
+    },
+    {
+      "query": "متخصص هوش مصنوعی مولد با تجربه LLM و RAG",
+      "criteria": {"skills_required": ["rag"]}
+    },
+    {
+      "query": "تحلیلگر داده با تسلط به SQL",
+      "criteria": {"role_normalized": ["data analyst"], "skills_required": ["sql"]}
+    },
+    {
+      "query": "دانشمند داده ارشد",
+      "criteria": {"role_normalized": ["data scientist"], "seniority": ["senior"]}
+    },
+    {
+      "query": "مهندس هوش مصنوعی گفتار و پردازش صوت",
+      "criteria": {"role_normalized": ["speech"]}
+    },
+    {
+      "query": "برنامه‌نویس پایتون با آشنایی با داکر و REST API",
+      "criteria": {"skills_required": ["docker", "rest api"]}
+    },
+    {
+      "query": "کارشناس پردازش زبان طبیعی",
+      "criteria": {"skills_required": ["nlp"]}
+    },
+    {
+      "query": "مهندس یادگیری ماشین با امکان دورکاری",
+      "criteria": {"role_normalized": ["machine learning"], "work_mode": ["remote"]}
+    },
+    {
+      "query": "متخصص هوش مصنوعی سطح جونیور",
+      "criteria": {"role_normalized": ["ai specialist", "ai engineer", "ai/ml"], "seniority": ["junior"]}
+    },
+    {
+      "query": "تحلیلگر هوش تجاری",
+      "criteria": {"domain": ["business intelligence"]}
+    }
+  ]
+}

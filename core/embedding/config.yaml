@@ -1,0 +1,24 @@
+# Non-secret settings. The API key lives only in .env (EMBEDDING_API_KEY).
+# Any value can be overridden by an env var: EMBEDDING_<SECTION>_<KEY>,
+# e.g. EMBEDDING_API_MODEL=qwen3-embedding-4b
+
+api:
+  base_url: "https://apiex.cloud/api/v1/"
+  endpoint: "embeddings"
+  model: "qwen3-embedding-8b"
+  dimension: 4096          # measured from a test call
+  timeout_seconds: 60
+
+retry:
+  max_attempts: 5
+  backoff_base_seconds: 2  # wait = base * 2^(attempt-1), capped below
+  backoff_max_seconds: 60
+
+limits:
+  batch_size: 16               # texts per request
+  max_requests_per_minute: 60  # conservative guess; provider limit unknown
+  max_text_chars: 20000        # longer texts are cut before embedding (0 = no cut)
+
+cost:
+  price_per_million_tokens: 3618.0  # input tokens only; output is free (provider price page)
+  currency: "IRT"                   # IRT = Toman

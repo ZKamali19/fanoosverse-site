@@ -3,6 +3,10 @@ try.py
 try/
 /try
 .env
+.venv/
+out/
+__pycache__/
+.pytest_cache/
 __pycache__
 /output
 output

@@ -66,32 +66,33 @@ platforms:
           - "article"
           - "main"
   jobvision:
-    enabled: true
-    base_url: "https://jobvision.ir"
-    discovery_urls:
-      - "https://jobvision.ir/jobs/category/developer"
-    requires_js: true
-    rate_limit_seconds: 3.5
-    max_pages_per_seed: 2
-    selectors:
-      job_links:
-        - "job-card a[href^='/jobs/']"
-        - "a[href*='/jobs/']"
-      title:
-        - "h1"
-        - "div.job-title"
-      company:
-        - "a[href*='/companies/']"
-        - "div.company-brand"
-      location:
-        - "span.location-text"
-      info_box:
-        - "div.job-properties"
-        - "app-job-specification"
-      description:
-        - "div.job-description"
-        - "app-job-description"
-        - "main"
+      enabled: true
+      base_url: "https://jobvision.ir"
+      discovery_urls:
+        - "https://jobvision.ir/jobs/category/developer"
+        - "https://jobvision.ir/jobs/category/data-science"
+      requires_js: true
+      rate_limit_seconds: 3.5
+      max_pages_per_seed: 2
+      selectors:
+        job_links:
+          - "a.desktop-job-card"
+          - "job-card > a[id^='el-']"
+        title:
+          - "h1"
+          - "div.job-title"
+        company:
+          - "a[href*='/companies/']"
+          - "div.company-brand"
+        location:
+          - "span.location-text"
+        info_box:
+          - "div.job-properties"
+          - "app-job-specification"
+        description:
+          - "div.job-description"
+          - "app-job-description"
+          - "main"
 
   quera:
     enabled: true
@@ -103,7 +104,10 @@ platforms:
     max_pages_per_seed: 2
     selectors:
       job_links:
-        - "a[href^='/magnet/jobs/']"
+        # Matches any link with /jobs/ but explicitly EXCLUDES /category/
+        - "a[href*='/jobs/']:not([href*='/category/'])"
+        # Fallback for their specific job card component
+        - "job-card a.job-card-title"
       title:
         - "h1"
       company:

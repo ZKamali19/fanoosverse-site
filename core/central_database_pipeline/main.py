@@ -61,7 +61,7 @@ from supervisor.supervisor_agent import supervise_extraction, supervise_normaliz
 
 logger = logging.getLogger("fanoos.main")
 from dotenv import load_dotenv
-load_dotenv(dotenv_path=r"path/to/.env")
+load_dotenv(dotenv_path=Path(__file__).resolve().parent / ".env", override=False)
 import os
 
 

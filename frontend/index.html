@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="دستیار گفتگوی فانوس برای جست‌وجوی آگهی‌های شغلی حوزه کامپیوتر و هوش مصنوعی">
+  <title>فانوس | دستیار آگهی‌های شغلی</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">🏮</span>
+        <div>
+          <h1>فانوس</h1>
+          <p>دستیار جست‌وجوی آگهی‌های شغلی</p>
+        </div>
+      </div>
+      <button id="new-chat" type="button" class="btn ghost">گفتگوی جدید</button>
+    </header>
+
+    <main id="messages" class="messages" aria-live="polite" aria-label="گفتگو"></main>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <textarea id="input" rows="1" maxlength="2000"
+                placeholder="پرسش خود را بنویسید…" aria-label="پرسش شما"></textarea>
+      <button id="send" class="btn primary" type="submit">ارسال</button>
+    </form>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

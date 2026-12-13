@@ -1,0 +1,6 @@
+.venv/
+pass.env
+__pycache__/
+
+*.report.json
+dry_run_report.json

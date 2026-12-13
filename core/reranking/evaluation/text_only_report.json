@@ -1,0 +1,139 @@
+{
+  "top_out": 5,
+  "per_query": [
+    {
+      "query": "مهندس یادگیری ماشین با تجربه PyTorch",
+      "relevant_in_pool": 6,
+      "before": {
+        "ndcg": 0.0,
+        "mrr": 0.0,
+        "precision": 0.0
+      },
+      "after": {
+        "ndcg": 0.5531464700081437,
+        "mrr": 1.0,
+        "precision": 0.4
+      }
+    },
+    {
+      "query": "متخصص هوش مصنوعی مولد با تجربه LLM و RAG",
+      "relevant_in_pool": 31,
+      "before": {
+        "ndcg": 0.7860137352654724,
+        "mrr": 1.0,
+        "precision": 0.8
+      },
+      "after": {
+        "ndcg": 1.0,
+        "mrr": 1.0,
+        "precision": 1.0
+      }
+    },
+    {
+      "query": "تحلیلگر داده با تسلط به SQL",
+      "relevant_in_pool": 6,
+      "before": {
+        "ndcg": 0.3391602052736161,
+        "mrr": 1.0,
+        "precision": 0.2
+      },
+      "after": {
+        "ndcg": 0.5531464700081437,
+        "mrr": 1.0,
+        "precision": 0.4
+      }
+    },
+    {
+      "query": "مهندس هوش مصنوعی گفتار و پردازش صوت",
+      "relevant_in_pool": 5,
+      "before": {
+        "ndcg": 0.6843515475204855,
+        "mrr": 1.0,
+        "precision": 0.6
+      },
+      "after": {
+        "ndcg": 1.0,
+        "mrr": 1.0,
+        "precision": 1.0
+      }
+    },
+    {
+      "query": "برنامه‌نویس پایتون با آشنایی با داکر و REST API",
+      "relevant_in_pool": 36,
+      "before": {
+        "ndcg": 0.8539316501572937,
+        "mrr": 1.0,
+        "precision": 0.8
+      },
+      "after": {
+        "ndcg": 1.0,
+        "mrr": 1.0,
+        "precision": 1.0
+      }
+    },
+    {
+      "query": "کارشناس پردازش زبان طبیعی",
+      "relevant_in_pool": 21,
+      "before": {
+        "ndcg": 0.830419897363192,
+        "mrr": 1.0,
+        "precision": 0.8
+      },
+      "after": {
+        "ndcg": 1.0,
+        "mrr": 1.0,
+        "precision": 1.0
+      }
+    },
+    {
+      "query": "مهندس یادگیری ماشین با امکان دورکاری",
+      "relevant_in_pool": 2,
+      "before": {
+        "ndcg": 0.23719771276929622,
+        "mrr": 0.2,
+        "precision": 0.2
+      },
+      "after": {
+        "ndcg": 0.6131471927654584,
+        "mrr": 1.0,
+        "precision": 0.2
+      }
+    },
+    {
+      "query": "متخصص هوش مصنوعی سطح جونیور",
+      "relevant_in_pool": 6,
+      "before": {
+        "ndcg": 0.0,
+        "mrr": 0.0,
+        "precision": 0.0
+      },
+      "after": {
+        "ndcg": 0.16958010263680806,
+        "mrr": 0.3333333333333333,
+        "precision": 0.2
+      }
+    },
+    {
+      "query": "تحلیلگر هوش تجاری",
+      "relevant_in_pool": 2,
+      "before": {
+        "ndcg": 0.0,
+        "mrr": 0.0,
+        "precision": 0.0
+      },
+      "after": {
+        "ndcg": 0.6934264036172708,
+        "mrr": 0.5,
+        "precision": 0.4
+      }
+    }
+  ],
+  "usage": {
+    "api_calls": 9,
+    "documents_sent": 450,
+    "chars_sent": 737749,
+    "latency_ms": 34500.1
+  },
+  "skipped": 1,
+  "offline": false
+}

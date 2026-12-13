@@ -17,6 +17,12 @@ from core.rag.schemas import (
 
 NO_ADS_MESSAGE = "اطلاعات کافی در آگهی‌های موجود پیدا نشد."
 
+SNIPPET_CHARS = 240
+
+# with a reranker we fetch more ads first, then keep only top_k after reranking
+RERANK_POOL = 4
+RERANK_POOL_MAX = 40
+
 # how an LLMError kind maps to the error code the chat backend sees
 LLM_ERROR_CODES = {
     "timeout": ErrorCode.LLM_TIMEOUT,
@@ -25,17 +31,25 @@ LLM_ERROR_CODES = {
     "bad_response": ErrorCode.LLM_BAD_RESPONSE,
 }
 
-SNIPPET_CHARS = 240
-
 
 def make_snippet(text):
     return clean_text(text)[:SNIPPET_CHARS] or None
+
+
 def make_error(code, message, usage=None):
     return RAGResponse(
         status=RAGStatus.ERROR,
         usage=usage or TokenUsage(),
         error=RAGError(code=code, message=message),
     )
+
+
+def pick_reranker(reranker):
+    if reranker is None and os.getenv("RAG_USE_RERANKER", "false").lower() == "true":
+        from core.rag.reranker_adapter import rerank_ads
+
+        return rerank_ads
+    return reranker
 
 
 def parse_model_answer(text):
@@ -62,23 +76,25 @@ def parse_model_answer(text):
 
 def run(request, retriever=None, reranker=None):
     retriever = retriever or get_retriever()
+    reranker = pick_reranker(reranker)
+
+    fetch_k = request.top_k
+    if reranker:
+        fetch_k = min(request.top_k * RERANK_POOL, RERANK_POOL_MAX)
 
     # 1. retrieval
     try:
-        ads = retriever.search(request.query, request.top_k)
+        ads = retriever.search(request.query, fetch_k)
     except RetrievalError as e:
         return make_error(ErrorCode.RETRIEVAL_FAILED, str(e))
 
     # 2. optional reranking (if it fails we just keep the original order)
-    if reranker is None and os.getenv("RAG_USE_RERANKER", "false").lower() == "true":
-        from core.rag.reranker_adapter import rerank_ads
-        reranker = rerank_ads
-    
     if reranker and ads:
         try:
             ads = reranker(request.query, ads)
         except Exception:
             pass
+    ads = ads[: request.top_k]
 
     if not ads:
         return RAGResponse(status=RAGStatus.INSUFFICIENT_INFO, answer=NO_ADS_MESSAGE)

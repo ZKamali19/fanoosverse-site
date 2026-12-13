@@ -85,9 +85,19 @@ class MockRetriever:
         return found[:top_k]
 
 
+_real_retriever = None
+
+
 def get_retriever() -> Retriever:
+    global _real_retriever
     mode = os.getenv("RAG_RETRIEVER", "mock").lower()
     if mode == "mock":
         return MockRetriever()
-    # the real retrieval service (core/retrieval) will be connected here later
-    raise NotImplementedError("real retrieval service is not connected yet")
+    if mode == "retrieval":
+        # one shared adapter, so the search service is created only once
+        if _real_retriever is None:
+            from core.rag.retrieval_adapter import RetrievalAdapter
+
+            _real_retriever = RetrievalAdapter()
+        return _real_retriever
+    raise ValueError(f"unknown RAG_RETRIEVER value: {mode}")

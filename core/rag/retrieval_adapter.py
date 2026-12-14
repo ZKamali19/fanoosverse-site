@@ -1,6 +1,10 @@
 import os
+import time
 
 from core.rag.retriever_client import RetrievalError, RetrievedAd
+
+# after the embedding API fails, semantic and hybrid search are skipped for this many seconds
+EMBEDDING_PAUSE_SECONDS = 60
 
 
 def _load_retrieval():
@@ -39,9 +43,14 @@ class RetrievalAdapter:
     def __init__(self, service=None, request_cls=None):
         self.service = service
         self.request_cls = request_cls
+        self.embedding_down_until = 0.0
 
     def _prepare(self):
         if self.service is None:
+            # the embedding client retries for minutes by default; keep the wait short so the
+            # fallback to lexical search is fast (the environment can override these)
+            os.environ.setdefault("EMBEDDING_API_TIMEOUT_SECONDS", "10")
+            os.environ.setdefault("EMBEDDING_RETRY_MAX_ATTEMPTS", "2")
             create_service, request_cls = _load_retrieval()
             self.service = create_service()  # created once and reused
             self.request_cls = request_cls
@@ -55,12 +64,17 @@ class RetrievalAdapter:
         mode = os.getenv("RAG_RETRIEVAL_MODE", "hybrid")
         try:
             self._prepare()
+            if mode != "lexical" and time.monotonic() < self.embedding_down_until:
+                # the embedding API failed a moment ago, do not wait for it again
+                return self._run(query, top_k, "lexical")
             try:
                 return self._run(query, top_k, mode)
             except Exception:
                 if mode == "lexical":
                     raise
                 # lexical search does not need the embedding API
-                return self._run(query, top_k, "lexical")
+                ads = self._run(query, top_k, "lexical")
+                self.embedding_down_until = time.monotonic() + EMBEDDING_PAUSE_SECONDS
+                return ads
         except Exception as e:
             raise RetrievalError(f"{type(e).__name__}: {e}") from e

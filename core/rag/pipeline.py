@@ -113,7 +113,11 @@ def run(request, retriever=None, reranker=None):
         code = LLM_ERROR_CODES.get(e.kind, ErrorCode.INTERNAL)
         return make_error(code, str(e))
 
-    usage = TokenUsage(input_tokens=result.input_tokens, output_tokens=result.output_tokens)
+    usage = TokenUsage(
+        input_tokens=result.input_tokens,
+        output_tokens=result.output_tokens,
+        cost_usd=result.cost_usd,
+    )
 
     # 5. read the answer
     try:

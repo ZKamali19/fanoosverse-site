@@ -127,3 +127,14 @@ def test_cut_off_answer_is_an_error(install):
         llm_client.call_llm("system", "user")
     assert err.value.kind == "bad_response"
     assert client.calls == 1
+
+def test_cost_is_read_when_the_api_reports_it(install):
+    response = good_response()
+    response.estimated_cost = {"unit": "0.0000153000", "irt": 4.5}
+    install([response])
+    assert llm_client.call_llm("system", "user").cost_usd == pytest.approx(0.0000153)
+
+
+def test_cost_is_none_when_missing(install):
+    install([good_response()])
+    assert llm_client.call_llm("system", "user").cost_usd is None

@@ -105,3 +105,29 @@ def test_factory_returns_one_shared_adapter(monkeypatch):
     first = retriever_client.get_retriever()
     assert isinstance(first, RetrievalAdapter)
     assert retriever_client.get_retriever() is first
+
+
+def test_embedding_failure_pauses_semantic_search(monkeypatch):
+    monkeypatch.setenv("RAG_RETRIEVAL_MODE", "hybrid")
+    service = FakeService(hits=[make_hit(text="a")], fail_modes=("hybrid",))
+    adapter = make_adapter(service)
+    adapter.search("python", 5)
+    adapter.search("python", 5)
+    assert service.modes == ["hybrid", "lexical", "lexical"]
+
+    adapter.embedding_down_until = 0.0  # the pause is over
+    adapter.search("python", 5)
+    assert service.modes == ["hybrid", "lexical", "lexical", "hybrid", "lexical"]
+
+
+def test_embedding_failure_pauses_semantic_search(monkeypatch):
+    monkeypatch.setenv("RAG_RETRIEVAL_MODE", "hybrid")
+    service = FakeService(hits=[make_hit(text="a")], fail_modes=("hybrid",))
+    adapter = make_adapter(service)
+    adapter.search("python", 5)
+    adapter.search("python", 5)
+    assert service.modes == ["hybrid", "lexical", "lexical"]
+
+    adapter.embedding_down_until = 0.0  # the pause is over
+    adapter.search("python", 5)
+    assert service.modes == ["hybrid", "lexical", "lexical", "hybrid", "lexical"]

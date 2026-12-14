@@ -44,6 +44,7 @@ def main():
     details = []
     total_in = 0
     total_out = 0
+    total_real = 0.0
 
     for q in QUESTIONS:
         retrieved_ids = {a.document_id for a in retriever.search(q, 5)}
@@ -54,6 +55,7 @@ def main():
 
         total_in += res.usage.input_tokens
         total_out += res.usage.output_tokens
+        total_real += res.usage.cost_usd or 0.0
 
         ids = ", ".join(s.document_id for s in res.sources) or "-"
         check = citations_ok(res, retrieved_ids)
@@ -73,6 +75,8 @@ def main():
         cost_line = "Cost: price not set in .env, so it was not calculated."
     else:
         cost_line = f"Approx. cost of this run: {cost:.4f} {unit}"
+    if total_real > 0:
+        cost_line += f" | cost reported by AvalAI: {total_real:.6f} USD"
 
     lines = [
         "# Sample run report",

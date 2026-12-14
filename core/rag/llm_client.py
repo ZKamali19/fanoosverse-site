@@ -22,6 +22,7 @@ class LLMResult(BaseModel):
     text: str
     input_tokens: int = 0
     output_tokens: int = 0
+    cost_usd: float | None = None
 
 
 def _settings() -> dict:
@@ -93,4 +94,15 @@ def _read_response(resp) -> LLMResult:
         text=choice.message.content,
         input_tokens=(usage.prompt_tokens or 0) if usage else 0,
         output_tokens=(usage.completion_tokens or 0) if usage else 0,
+        cost_usd=_read_cost(resp),
     )
+
+def _read_cost(resp):
+    # AvalAI adds estimated_cost = {"unit": "<cost in USD>", "irt": <toman>, ...} to every answer
+    cost = getattr(resp, "estimated_cost", None)
+    if isinstance(cost, dict):
+        try:
+            return float(cost.get("unit"))
+        except (TypeError, ValueError):
+            return None
+    return None

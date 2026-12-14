@@ -1,3 +1,7 @@
+"""
+Module: test_retrieval_adapter.py
+Description: Tests of the retrieval adapter with a fake search service.
+"""
 from types import SimpleNamespace
 
 import pytest

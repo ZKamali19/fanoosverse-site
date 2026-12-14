@@ -1,3 +1,7 @@
+"""
+Module: retrieval_adapter.py
+Description: Adapter between the RAG pipeline and core/retrieval (hybrid search, falls back to lexical).
+"""
 import os
 import time
 

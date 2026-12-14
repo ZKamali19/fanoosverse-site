@@ -1,3 +1,7 @@
+"""
+Module: test_server.py
+Description: Tests of the HTTP service with a test client and a fake pipeline.
+"""
 from fastapi.testclient import TestClient
 
 from core.rag import server

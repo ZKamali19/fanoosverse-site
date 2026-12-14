@@ -1,3 +1,7 @@
+"""
+Module: schemas.py
+Description: Input and output contract of the RAG pipeline, shared with the chat backend.
+"""
 from typing import Literal
 from enum import Enum
 

@@ -1,3 +1,7 @@
+"""
+Module: reranker_adapter.py
+Description: Adapter between the RAG pipeline and core/reranking.
+"""
 from core.rag.retriever_client import RetrievedAd
 
 

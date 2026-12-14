@@ -1,3 +1,7 @@
+"""
+Module: test_pipeline.py
+Description: Pipeline tests with a fake LLM: success, citation checks and error paths.
+"""
 from core.rag import pipeline
 from core.rag.llm_client import LLMError, LLMResult
 from core.rag.retriever_client import MockRetriever, RetrievalError
@@ -109,3 +113,38 @@ def test_sources_have_company_and_snippet(monkeypatch):
     res = ask()
     assert res.sources[0].organization == "Example Tech"
     assert res.sources[0].snippet.startswith("We are hiring")
+
+def test_invalid_id_inside_answer_text_is_an_error(monkeypatch):
+    # cited_ids is valid, but the answer text cites an id that was never in the context
+    text = '{"enough_info": true, "answer": "Needs FastAPI [mock_001] and Docker [fake_999]", "cited_ids": ["mock_001"]}'
+    monkeypatch.setattr(pipeline, "call_llm", fake_llm(text))
+    res = ask()
+    assert res.status == RAGStatus.ERROR
+    assert res.error.code == ErrorCode.LLM_BAD_RESPONSE
+    assert "fake_999" in res.error.message
+    assert res.sources == []
+    assert res.usage.input_tokens == 10  # the tokens were spent, so they are still reported
+
+
+def test_several_ids_in_one_bracket_are_checked(monkeypatch):
+    text = '{"enough_info": true, "answer": "Both fit [mock_001, fake_999]", "cited_ids": ["mock_001"]}'
+    monkeypatch.setattr(pipeline, "call_llm", fake_llm(text))
+    res = ask()
+    assert res.status == RAGStatus.ERROR
+    assert "fake_999" in res.error.message
+
+
+def test_valid_ids_inside_answer_text_are_accepted(monkeypatch):
+    text = '{"enough_info": true, "answer": "A [mock_001] and B [mock_003]", "cited_ids": ["mock_001"]}'
+    monkeypatch.setattr(pipeline, "call_llm", fake_llm(text))
+    res = ask()
+    assert res.status == RAGStatus.SUCCESS
+    assert [s.document_id for s in res.sources] == ["mock_001"]
+
+
+def test_invalid_id_in_a_not_enough_info_answer_is_an_error(monkeypatch):
+    text = '{"enough_info": false, "answer": "no salary, see [fake_999]", "cited_ids": []}'
+    monkeypatch.setattr(pipeline, "call_llm", fake_llm(text))
+    res = ask()
+    assert res.status == RAGStatus.ERROR
+    assert res.error.code == ErrorCode.LLM_BAD_RESPONSE

@@ -1,3 +1,7 @@
+"""
+Module: test_rerank_pool.py
+Description: Tests that a bigger pool is fetched when a reranker is used.
+"""
 from core.rag import pipeline
 from core.rag.llm_client import LLMResult
 from core.rag.retriever_client import RetrievedAd

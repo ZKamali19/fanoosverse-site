@@ -17,6 +17,7 @@ All prompt text lives in this folder. The Python code only loads the files
 5. Answer in the language of the question (Persian or English).
 6. Keep the answer short.
 7. Copy company names, job titles and numbers exactly as written in the ads.
+8. Use square brackets only for ad ids (the pipeline checks every `[id]` in the answer text).
 
 The model must return one JSON object:
 S

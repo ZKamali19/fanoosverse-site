@@ -1,3 +1,7 @@
+"""
+Module: server.py
+Description: HTTP service (POST /answer) called by the chat API in core/api; maps results to the chat format and HTTP errors.
+"""
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field

@@ -1,3 +1,7 @@
+"""
+Module: llm_client.py
+Description: AvalAI (OpenAI-compatible) chat call with timeout, retry on temporary errors and typed errors.
+"""
 import os
 import random
 import time

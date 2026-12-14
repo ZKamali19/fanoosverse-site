@@ -1,3 +1,7 @@
+"""
+Module: run_samples.py
+Description: Runs sample questions with the mock retriever and writes reports/sample_run.md (tokens, cost, citation check).
+"""
 import os
 import re
 import time

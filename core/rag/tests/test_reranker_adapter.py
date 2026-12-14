@@ -1,3 +1,7 @@
+"""
+Module: test_reranker_adapter.py
+Description: Tests of the reranker adapter with a fake core/reranking.
+"""
 import core.reranking.reranker as reranking
 from core.rag import reranker_adapter
 from core.rag.retriever_client import RetrievedAd

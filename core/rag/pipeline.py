@@ -1,5 +1,10 @@
+"""
+Module: pipeline.py
+Description: Main RAG flow: retrieve ads, optional rerank, build context, ask the LLM, check the citations.
+"""
 import json
 import os
+import re
 
 from core.rag.context_builder import build_context, clean_text
 from core.rag.llm_client import LLMError, call_llm
@@ -74,6 +79,19 @@ def parse_model_answer(text):
     return enough, answer.strip(), [str(c) for c in cited]
 
 
+CITATION_PATTERN = re.compile(r"\[([^\[\]]+)\]")
+
+
+def find_cited_ids(answer):
+    # every id written in square brackets inside the answer text, e.g. [job_1] or [job_1, job_2]
+    found = []
+    for group in CITATION_PATTERN.findall(answer):
+        for part in re.split(r"[,;،\s]+", group):
+            if part and part not in found:
+                found.append(part)
+    return found
+
+
 def run(request, retriever=None, reranker=None):
     retriever = retriever or get_retriever()
     reranker = pick_reranker(reranker)
@@ -124,6 +142,13 @@ def run(request, retriever=None, reranker=None):
         enough, answer, cited_ids = parse_model_answer(result.text)
     except ValueError as e:
         return make_error(ErrorCode.LLM_BAD_RESPONSE, str(e), usage)
+
+    # 5b. every [id] written inside the answer text must be an ad that was sent to the model
+    allowed_ids = {ad.document_id for ad in used_ads}
+    unknown = [i for i in find_cited_ids(answer) if i not in allowed_ids]
+    if unknown:
+        message = "answer cites ids that were not in the context: " + ", ".join(unknown)
+        return make_error(ErrorCode.LLM_BAD_RESPONSE, message, usage)
 
     if not enough:
         return RAGResponse(status=RAGStatus.INSUFFICIENT_INFO, answer=answer, usage=usage)

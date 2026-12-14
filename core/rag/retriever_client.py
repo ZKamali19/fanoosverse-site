@@ -1,3 +1,7 @@
+"""
+Module: retriever_client.py
+Description: Retriever interface, a mock retriever for tests, and get_retriever() that picks the real one.
+"""
 import os
 import re
 from typing import Protocol

@@ -1,3 +1,7 @@
+"""
+Module: prompt_loader.py
+Description: Loads prompt files from core/rag/prompts, so no prompt text lives in the code.
+"""
 from pathlib import Path
 
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"

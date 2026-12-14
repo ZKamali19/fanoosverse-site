@@ -1,3 +1,7 @@
+"""
+Module: run_real_ads.py
+Description: Manual check: runs sample questions over the real ads file with a simple word-overlap search (calls the LLM).
+"""
 import json
 import re
 import time

@@ -108,11 +108,13 @@ response = answer_question(RAGRequest(query="...", top_k=5))
 - The model answers in JSON with `enough_info`, `answer` and `cited_ids`.
 - The pipeline removes any cited id that was not in the ads we sent. If no valid
   citation is left, the response is an error. Links come from our own data, never from the model.
+- Every `[id]` written inside the answer text must be one of the ads that were sent to the model. If one is not,
+  the response is an error (`llm_bad_response`), never `success`.
 - If nothing is retrieved, the LLM is not called at all, so no tokens are spent.
 
 ## What was tested
 
-- 49 automated tests (`python -m pytest core/rag/tests -q`), with a fake LLM and fake services:
+- 53 automated tests (`python -m pytest core/rag/tests -q`), with a fake LLM and fake services:
   pipeline paths, citation checks, retry and error handling of the LLM client, context builder,
   prompts, both adapters, the HTTP service.
 - Sample runs with the real LLM: `reports/sample_run.md` (mock ads) and `reports/real_ads_run.txt`

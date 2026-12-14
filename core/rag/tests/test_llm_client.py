@@ -1,3 +1,7 @@
+"""
+Module: test_llm_client.py
+Description: Tests of retry, error types and cost reading in the LLM client, with a fake client.
+"""
 from types import SimpleNamespace
 
 import pytest

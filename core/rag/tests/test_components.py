@@ -1,3 +1,7 @@
+"""
+Module: test_components.py
+Description: Tests of the context builder and the prompt loader.
+"""
 import pytest
 
 from core.rag.context_builder import build_context, clean_text, cut

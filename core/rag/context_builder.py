@@ -1,3 +1,7 @@
+"""
+Module: context_builder.py
+Description: Turns retrieved ads into the text sent to the LLM, with size limits.
+"""
 import re
 
 from core.rag.retriever_client import RetrievedAd

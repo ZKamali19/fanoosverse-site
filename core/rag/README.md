@@ -112,7 +112,7 @@ response = answer_question(RAGRequest(query="...", top_k=5))
 
 ## What was tested
 
-- 46 automated tests (`python -m pytest core/rag/tests -q`), with a fake LLM and fake services:
+- 49 automated tests (`python -m pytest core/rag/tests -q`), with a fake LLM and fake services:
   pipeline paths, citation checks, retry and error handling of the LLM client, context builder,
   prompts, both adapters, the HTTP service.
 - Sample runs with the real LLM: `reports/sample_run.md` (mock ads) and `reports/real_ads_run.txt`
@@ -120,12 +120,15 @@ response = answer_question(RAGRequest(query="...", top_k=5))
 - End to end with real services: `core/retrieval` on a local Qdrant with the 3 sample ads from
   `core/embedding/examples`, real LLM call, answer with correct sources.
 - End to end through the chat API (`core/api` with `API_RAG_MODE=http`) to this service, with the mock retriever.
+- Full chain with live services: lexical search on a local Qdrant (3 sample ads), live `core/reranking`
+  (`qwen3-rerank` on AvalAI) and the live LLM. The scores became reranker scores and all citations were valid.
 
 ## Known gaps
 
-- No `EMBEDDING_API_KEY` was available, so `hybrid` and `semantic` search against the real embedding API
-  were not tested; the adapter's fallback to `lexical` is covered by tests.
-- Reranking was tested only with a fake reranker. `core/reranking` is off by default and was not run against its live API.
+- The embedding API (`apiex.cloud`) could not be reached from the developer's network (timeouts with and
+  without a VPN), so `hybrid` and `semantic` search with real query embeddings were not tested live. The adapter
+  then falls back to `lexical` search (covered by tests) and skips semantic search for 60 seconds after a failure.
+  Please check `hybrid` once on the server.
 - The ads have no link field, so `url` is `null`. Also `normalize_source` in `core/api/rag_client.py` drops `url`,
   so a link would not reach the chat page even if it existed.
 - `session_id` and `history` are accepted but not used.
@@ -143,7 +146,14 @@ The first one needs no API key. The other two make real API calls (a few thousan
 
 ## Cost
 
-Measured with `deepseek-v4.1-flash`: the 7 API calls in `run_samples` used about
-3000 input and 800 output tokens, roughly 0.0009 USD using reference prices of
-0.15 / 0.60 USD per million tokens. These prices come from public listings, not from
-the AvalAI panel, so check the real price before relying on the number. See `reports/RESOURCE_REPORT.md`.
+AvalAI returns the cost of every answer (`estimated_cost`) and `run_samples` prints it. The reported costs match
+0.30 USD per million input tokens and 1.20 USD per million output tokens for `deepseek-v4.1-flash`
+(worked out from the reported cost of one call; check the price in the AvalAI panel).
+
+- `run_samples`: 7 calls, about 3000 input and 850 output tokens, 0.0013 to 0.002 USD in total.
+- One question with 3 real Persian ads: about 2000 input and 900 output tokens, about 0.0017 USD
+  (about 490 toman at the 293850 toman per USD that AvalAI reported). 1000 such questions cost about 1.7 USD.
+- The output tokens seem to include the reasoning tokens of the model, so output is most of the cost.
+- Reranking and embedding calls are billed by their own APIs and are not included.
+
+See `reports/RESOURCE_REPORT.md`.

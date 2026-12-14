@@ -27,17 +27,19 @@ and are not included.
 
 ## Cost estimate
 
-Prices used (public listing, not the AvalAI panel, so check before relying on it):
-0.15 USD per million input tokens and 0.60 USD per million output tokens.
+AvalAI reports the cost of each answer. The numbers below are those reported costs. They match
+0.30 USD per million input tokens and 1.20 USD per million output tokens for `deepseek-v4.1-flash`
+(worked out from the reported cost of one call; check the price in the AvalAI panel).
 
-| Case | Approx. cost |
+| Case | Cost |
 |---|---|
-| One run of `run_samples` (7 calls) | 0.0009 USD |
-| One question, real Persian ads, 3 ads | about 0.00045 USD |
-| 1000 such questions | about 0.45 USD |
-| 1000 questions with a full context (5 ads, upper estimate of 4000 input and 800 output tokens) | about 1.1 USD |
+| One run of `run_samples` (7 calls, mock ads) | 0.0013 to 0.002 USD (reported) |
+| One question, 3 real Persian ads (about 2000 input and 900 output tokens) | about 0.0017 USD (reported), about 490 toman |
+| 1000 such questions | about 1.7 USD, about 490,000 toman |
 
-The full-context line is an estimate, not a measurement.
+Output tokens seem to include the reasoning tokens of the model, so output is most of the cost.
+Reranking (`qwen3-rerank`) and embedding calls are billed by their own APIs and are not included.
+Exchange rate reported by AvalAI: 293850 toman per USD.
 
 ## Ways to cut cost
 

@@ -21,3 +21,5 @@ artifacts
 converted.json
 converter.py
 ignore_starting.txt
+#--API keys--
+pass.env

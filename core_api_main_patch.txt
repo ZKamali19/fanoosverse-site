@@ -1,0 +1,37 @@
+"""PROPOSED ADDITIVE EDIT to core/api/main.py
+
+Goal: mount the vector_store admin router WITHOUT changing the existing chat
+API behaviour. The import is guarded so core/api still works standalone when
+vector_store is not installed or not configured.
+
+HOW TO APPLY (manual review recommended): inside `create_app(...)` in
+core/api/main.py, immediately before the final `return app`, add the block
+marked `# --- vector_store admin (optional) ---` below.
+
+The full diff against the current create_app is shown in unified form so a
+reviewer can apply it confidently.
+
+--- BEGIN DIFF ---
+@@ around the end of create_app in core/api/main.py
+     # ... existing route / exception / frontend mounting stays unchanged ...
+
++    # --- vector_store admin (optional) ---
++    # The admin router is mounted only if vector_store is importable. It is
++    # guarded by a try/except so core/api keeps working standalone (e.g. in
++    # CI without a configured vector_store environment). All endpoints live
++    # under /api/admin/* and require a bearer ADMIN_API_TOKEN (404 when the
++    # token is unset, so there is no unauthenticated surface).
++    try:
++        from core.vector_store.admin import router as vs_admin_router
++        app.include_router(vs_admin_router)
++    except Exception:
++        # vector_store optional; core/api works without it.
++        pass
+
+     return app
+--- END DIFF ---
+
+No other changes to core/api are required. core/api/settings.py is untouched:
+vector_store loads its own settings independently (see
+core/vector_store/settings.py) and the two settings modules do not collide.
+"""

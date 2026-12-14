@@ -6,8 +6,10 @@ The Retrieval service produces a list of RetrievedItem objects, and the
 RAG pipeline consumes a list of RerankedItem objects.
 The ad identifier and the original payload are never modified here.
 
-The Qdrant point id may arrive as "id" or as "point_id" (the name used in
-the project's sample vector files); both are accepted on input.
+The identifier of an ad may arrive as "id" (Qdrant), "point_id" (the name
+used in the project's sample vector files) or "ad_id" (the output of the
+Retrieval service); all three are accepted on input. In the output the value
+is always returned, unchanged, in the field "id".
 """
 
 from typing import Any
@@ -20,7 +22,7 @@ class RetrievedItem(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
-    id: str | int = Field(validation_alias=AliasChoices("id", "point_id"))
+    id: str | int = Field(validation_alias=AliasChoices("id", "point_id", "ad_id"))
     score: float = 0.0
     payload: dict[str, Any] = Field(default_factory=dict)
 

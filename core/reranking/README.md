@@ -76,7 +76,7 @@ The key is never written in code and is hidden from `repr()` and logs.
 ```
 
 - `results` must be ordered best-first, as returned by Retrieval.
-- `id` may be a string or an integer (both are valid Qdrant point ids). The name `point_id`, used in the project's vector files, is accepted as well.
+- The ad identifier may be named `id`, `point_id` or `ad_id` (the Retrieval service returns `ad_id`); it may be a string or an integer. The value is returned unchanged in the output field `id`.
 - `top_n_input` and `top_n_output` are optional and override the configured defaults.
 
 ### Output (`RerankResponse`)
@@ -128,6 +128,24 @@ results = [
 
 `hit.id` is the `point_id` stored when the vectors were loaded. A missing
 `score` or `payload` (`None`) is accepted and treated as `0.0` and `{}`.
+
+### Output of the Retrieval service (`ad_id`)
+
+The Retrieval service returns each result as `ad_id`, `score` and `payload`.
+This is accepted as it is (the formats with `id` or `point_id` still work):
+
+```python
+results = [
+    {"ad_id": "ad-1", "score": 0.85, "payload": {"role_normalized": "Data Analyst", "text": "..."}},
+    {"ad_id": "ad-2", "score": 0.40, "payload": {"role_normalized": "ML Engineer", "text": "..."}},
+]
+response = rerank_results("data analyst with SQL", results)
+# response["results"][0] -> {"id": "ad-2", "rank": 1, "rerank_score": 0.9,
+#                            "retrieval_score": 0.4, "payload": {...}}
+```
+
+The identifier value (`ad-1`, `ad-2`) is never changed; in the output it is
+always found under `id`.
 
 ## Error handling
 

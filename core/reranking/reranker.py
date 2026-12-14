@@ -183,7 +183,7 @@ def _passthrough(query, results, top_n_output, reason):
         raw = raw if isinstance(raw, dict) else {}
         score = raw.get("score", 0.0)
         items.append({
-            "id": raw.get("id", raw.get("point_id")),
+            "id": raw.get("id", raw.get("point_id", raw.get("ad_id"))),
             "rank": position + 1,
             "rerank_score": score,
             "retrieval_score": score,

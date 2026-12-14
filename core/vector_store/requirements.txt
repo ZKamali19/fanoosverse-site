@@ -1,0 +1,13 @@
+# core/vector_store runtime dependencies.
+# Keep this list minimal and consistent with the rest of the project.
+# ``psycopg[binary]`` is already used by core/central_database_pipeline and the
+# SupabaseLoader; ``qdrant-client`` and ``pydantic`` by core/retrieval; ``fastapi``
+# by core/api. Re-listing them here lets vector_store be installed standalone.
+psycopg[binary]>=3.1,<4
+qdrant-client>=1.10
+pydantic>=2.5,<3
+python-dotenv>=1.0,<2
+PyYAML>=6.0
+requests>=2.31
+# Optional, only used by the admin dashboard process metrics endpoint.
+psutil>=5.9,<7

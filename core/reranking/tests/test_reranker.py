@@ -236,6 +236,39 @@ class RerankerTests(unittest.TestCase):
         self.assertEqual(item.score, 0.0)
         self.assertEqual(item.payload, {})
 
+    def test_accepts_ad_id_from_the_retrieval_service(self):
+        # Real Retrieval output (PR #22): ad_id, score, payload
+        raw = [{"ad_id": "ad-1", "score": 0.85,
+                "payload": {"role_normalized": "Data Analyst"}},
+               {"ad_id": "ad-2", "score": 0.40,
+                "payload": {"role_normalized": "ML Engineer"}}]
+        items = [RetrievedItem(**item) for item in raw]
+        client = FakeClient(pairs=[(1, 0.9), (0, 0.2)])
+        response = Reranker(make_config(), client).rerank(
+            RerankRequest(query="q", results=items))
+        self.assertFalse(response.fallback_used)
+        self.assertEqual([r.id for r in response.results], ["ad-2", "ad-1"])
+        self.assertEqual(response.results[0].retrieval_score, 0.40)
+        self.assertEqual(response.results[0].rerank_score, 0.9)
+        self.assertEqual(response.results[0].payload,
+                         {"role_normalized": "ML Engineer"})
+
+    def test_id_point_id_and_ad_id_are_all_valid_identifiers(self):
+        for key in ("id", "point_id", "ad_id"):
+            self.assertEqual(RetrievedItem(**{key: "x"}).id, "x")
+            self.assertEqual(RetrievedItem(**{key: 7}).id, 7)
+
+    def test_rerank_results_keeps_ad_id_values_in_the_original_order(self):
+        import unittest.mock
+        raw = [{"ad_id": "ad-1", "score": 0.85, "payload": {"text": "x"}},
+               {"ad_id": "ad-2", "score": 0.40, "payload": {}}]
+        with unittest.mock.patch.object(
+                RerankerConfig, "from_env",
+                return_value=make_config(enabled=False)):
+            output = rerank_results("q", raw)
+        self.assertEqual([r["id"] for r in output["results"]],
+                         ["ad-1", "ad-2"])
+
     def test_accepts_point_id_name(self):
         item = RetrievedItem(point_id="p9", score=0.5, payload={"text": "x"})
         self.assertEqual(item.id, "p9")
